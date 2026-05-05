@@ -94,19 +94,18 @@ il2cpp-interop-cli -g ./game -m MyGame -o ./my-interop-assemblies
 
 ## 依赖
 
-### 本地修复版 DLL（替代 NuGet 包）
+### Git Submodule
 
-项目使用本地修复版 DLL 替代 NuGet 包，所有依赖放在 [`libs/`](src/Il2CppInteropCli/libs/) 目录下：
+核心依赖通过 Git Submodule 引用源码项目，直接编译到本工具中：
 
-| 模块 | 关键 DLL | 来源 |
-|------|----------|------|
-| Cpp2IL | `Cpp2IL.Core.dll`, `LibCpp2IL.dll` | 本地修复版源码编译 |
-| Il2CppInterop | `Il2CppInterop.Generator.dll`, `Il2CppInterop.Common.dll` | 本地修复版源码编译 |
-| 原生 hook | `dobby.dll` | 本地编译 |
+| Submodule | 仓库 | 分支 | 用途 |
+|-----------|------|------|------|
+| `deps/Cpp2IL` | [abevol/Cpp2IL](https://github.com/abevol/Cpp2IL) | `fix/property-null-reference-defensive-guards` | IL2CPP 二进制反编译 |
+| `deps/Il2CppInterop` | [abevol/Il2CppInterop](https://github.com/abevol/Il2CppInterop) | `temp-combined-branch` | Interop assembly 生成 |
 
-如需更新 DLL，从已编译的 BepInEx 安装目录复制：
-```
-cp /path/to/BepInEx/core/*.dll src/Il2CppInteropCli/libs/
+克隆时需一并拉取 submodule：
+```bash
+git clone --recurse-submodules <repo-url>
 ```
 
 ### NuGet 包（仅日志基础设施）
@@ -151,14 +150,10 @@ Il2CppInteropCli/
 │   ├── RunCpp2Il()                    # Cpp2IL 调用
 │   └── RunIl2CppInteropGenerator()    # Il2CppInterop 调用
 ├── UnityVersionDetector.cs     # Unity 版本检测
-├── Il2CppInteropCli.csproj     # 项目文件（本地 DLL 引用）
-└── libs/                       # 本地修复版 DLL 依赖
-    ├── Cpp2IL.Core.dll
-    ├── LibCpp2IL.dll
-    ├── Il2CppInterop.Generator.dll
-    ├── Il2CppInterop.Common.dll
-    ├── dobby.dll               # 原生 hook 库
-    └── ...                     # 传递依赖
+├── Il2CppInteropCli.csproj     # 项目文件（Git Submodule 项目引用）
+└── ../../deps/                  # Git Submodule
+    ├── Cpp2IL/                  # abevol/Cpp2IL (fix/property-null-reference-defensive-guards)
+    └── Il2CppInterop/           # abevol/Il2CppInterop (temp-combined-branch)
 ```
 
 ## 与 BepInEx 的区别

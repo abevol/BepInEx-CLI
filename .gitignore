@@ -1,0 +1,24 @@
+# Build output
+src/Il2CppInteropCli/bin/
+src/Il2CppInteropCli/obj/
+deps/*/bin/
+deps/*/obj/
+deps/*/**/bin/
+deps/*/**/obj/
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Logs
+Logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Output
+interop/
+dummy/

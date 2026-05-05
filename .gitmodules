@@ -1,0 +1,8 @@
+[submodule "src/Il2CppInterop"]
+	path = deps/Il2CppInterop
+	url = https://github.com/abevol/Il2CppInterop.git
+	branch = improve/genericmethod-signatures-and-xref
+[submodule "src/Cpp2IL"]
+	path = deps/Cpp2IL
+	url = https://github.com/abevol/Cpp2IL.git
+	branch = backtrack/asmresolver-6.0.0-beta.5
