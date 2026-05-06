@@ -8,6 +8,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Description>独立 CLI 工具 - 为 Unity IL2CPP 游戏生成 Interop Assemblies</Description>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <AssemblyName>il2cpp-interop-cli</AssemblyName>
     <RootNamespace>Il2CppInteropCli</RootNamespace>
   </PropertyGroup>

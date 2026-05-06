@@ -34,7 +34,7 @@ public class InteropGenerator
         _options = options;
         _metadataPath = options.GetMetadataPath();
         _gameAssemblyPath = options.GetGameAssemblyPath();
-        _unityLibsDir = options.UnityLibsDir ?? Path.Combine(options.OutputDir, "unity-libs");
+        _unityLibsDir = options.UnityLibsDir ?? Path.Combine(".", "unity-libs");
 
         // 使用 MS LoggerFactory 创建日志器
         var loggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>

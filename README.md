@@ -4,24 +4,6 @@
 
 从 [BepInEx](https://github.com/BepInEx/BepInEx) 的 `Il2CppInteropManager` 中提取核心逻辑，去掉 BepInEx 框架依赖，支持 Windows 和 Linux。
 
-## 原理
-
-三步生成流程：
-
-```
-Unity base libraries (*.dll)
-        │
-        ▼
-Cpp2IL ──► dummy assemblies (AsmResolver)
-        │
-        ▼
-Il2CppInterop.Generator ──► interop assemblies (*.dll)
-```
-
-1. **Unity 基础库**：从 BepInEx CDN 下载对应版本的 `{VERSION}.zip`，包含 `UnityEngine.dll` 等 managed DLL
-2. **Cpp2IL**：解析 `GameAssembly.dll` + `global-metadata.dat`，还原出带有类型签名的 dummy assemblies
-3. **Il2CppInterop.Generator**：基于 dummy assemblies + Unity 基础库，生成最终可被 BepInEx 插件引用的 interop assemblies
-
 ## 安装
 
 ```bash
@@ -83,6 +65,24 @@ il2cpp-interop-cli -g ./game -m MyGame -x
 il2cpp-interop-cli -g ./game -m MyGame -o ./my-interop-assemblies
 ```
 
+## 原理
+
+三步生成流程：
+
+```
+Unity base libraries (*.dll)
+        │
+        ▼
+Cpp2IL ──► dummy assemblies (AsmResolver)
+        │
+        ▼
+Il2CppInterop.Generator ──► interop assemblies (*.dll)
+```
+
+1. **Unity 基础库**：从 BepInEx CDN 下载对应版本的 `{VERSION}.zip`，包含 `UnityEngine.dll` 等 managed DLL
+2. **Cpp2IL**：解析 `GameAssembly.dll` + `global-metadata.dat`，还原出带有类型签名的 dummy assemblies
+3. **Il2CppInterop.Generator**：基于 dummy assemblies + Unity 基础库，生成最终可被 BepInEx 插件引用的 interop assemblies
+
 ### 游戏平台检测
 
 工具自动检测游戏的发行平台，而非依赖工具自身的运行平台：
@@ -100,8 +100,11 @@ il2cpp-interop-cli -g ./game -m MyGame -o ./my-interop-assemblies
 
 | Submodule | 仓库 | 分支 | 用途 |
 |-----------|------|------|------|
-| `deps/Cpp2IL` | [abevol/Cpp2IL](https://github.com/abevol/Cpp2IL) | `fix/property-null-reference-defensive-guards` | IL2CPP 二进制反编译 |
-| `deps/Il2CppInterop` | [abevol/Il2CppInterop](https://github.com/abevol/Il2CppInterop) | `temp-combined-branch` | Interop assembly 生成 |
+| `deps/Cpp2IL` | [abevol/Cpp2IL](https://github.com/abevol/Cpp2IL) | `backtrack/asmresolver-6.0.0-beta.5` | IL2CPP 二进制反编译 |
+| `deps/Il2CppInterop` | [abevol/Il2CppInterop](https://github.com/abevol/Il2CppInterop) | `improve/genericmethod-signatures-and-xref` | Interop assembly 生成 |
+
+> 由于最新版本的 `Cpp2IL` 依赖的 `AsmResolver.DotNet-6.0.0-rc1` 并不被 `Il2CppInterop` 支持，且无法简单升级。
+> 因此，回退到 `Cpp2IL` 最后依赖 `AsmResolver.DotNet-6.0.0-beta.5` 的版本，确保与 `Il2CppInterop` 兼容。
 
 克隆时需一并拉取 submodule：
 ```bash
@@ -133,11 +136,11 @@ dotnet build
 dotnet build -c Release
 
 # 单文件发布（推荐，无需安装 .NET 运行时）
-dotnet publish -c Release -r win-x64   --self-contained true -p:PublishSingleFile=true
-dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish -c Release -r win-x64   --self-contained true
+dotnet publish -c Release -r linux-x64 --self-contained true
 ```
 
-单文件发布后，输出目录只有一个可执行文件和一个原生 hook 库（`dobby.dll`），可直接分发运行。
+`PublishSingleFile` 和 `IncludeNativeLibrariesForSelfExtract` 已在 `.csproj` 中预设，命令行无需重复指定。原生反汇编引擎库（`libcapstone.so` / `capstone.dll`）会被自动嵌入到单一可执行文件中。
 
 ## 项目结构
 

@@ -11,6 +11,7 @@ deps/*/**/obj/
 .vscode/
 *.user
 *.suo
+.claude/
 
 # Logs
 Logs/
@@ -22,3 +23,4 @@ Thumbs.db
 # Output
 interop/
 dummy/
+unity-libs/
