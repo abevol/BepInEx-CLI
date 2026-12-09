@@ -1,0 +1,124 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag name (e.g. v0.2.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - rid: linux-x64
+            ext: ''
+            archive: tar.gz
+          - rid: win-x64
+            ext: '.exe'
+            archive: zip
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve version tag
+        id: meta
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag_name }}" ]; then
+            TAG="${{ inputs.tag_name }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish single-file binary
+        run: |
+          dotnet publish src/Il2CppInteropCli/Il2CppInteropCli.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -o publish/${{ matrix.rid }}
+
+      - name: Package artifact
+        run: |
+          mkdir -p artifacts
+          TAG="${{ steps.meta.outputs.tag }}"
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -czf "artifacts/il2cpp-interop-cli-${TAG}-${{ matrix.rid }}.tar.gz" \
+              -C "publish/${{ matrix.rid }}" "il2cpp-interop-cli${{ matrix.ext }}"
+          else
+            (cd "publish/${{ matrix.rid }}" && zip -r "../../artifacts/il2cpp-interop-cli-${TAG}-${{ matrix.rid }}.zip" "il2cpp-interop-cli${{ matrix.ext }}")
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: il2cpp-interop-cli-${{ matrix.rid }}
+          path: artifacts/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.tag_name != '')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Resolve version tag
+        id: meta
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag_name }}" ]; then
+            TAG="${{ inputs.tag_name }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes
+        run: |
+          (cd artifacts && sha256sum *) > sha256.txt
+          cat > release-notes.md <<EOF
+          ## il2cpp-interop-cli ${{ steps.meta.outputs.tag }}
+
+          - Updated \`Cpp2IL\` submodule (\`ktc-patch\`, Unity 6 / IL2CPP Metadata v39-v108 + property null-safety guards)
+          - Updated \`Il2CppInterop\` submodule (\`ktc-patch\`, v1.6.0+ / AsmResolver 6.0.1)
+
+          ### Checksums (SHA256)
+          \`\`\`
+          $(cat sha256.txt)
+          \`\`\`
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" artifacts/* \
+              --title "${TAG}" \
+              --notes-file release-notes.md \
+              --target "${{ github.sha }}"
+          fi

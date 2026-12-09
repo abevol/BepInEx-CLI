@@ -226,8 +226,7 @@ public class InteropGenerator
             .BuildAssemblies(Cpp2IlApi.CurrentAppContext!);
 
         // 清理
-        LibCpp2IlMain.Reset();
-        Cpp2IlApi.CurrentAppContext = null;
+        Cpp2IlApi.ResetInternalState();
 
         return assemblies;
     }
